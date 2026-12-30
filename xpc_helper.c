@@ -25,7 +25,9 @@
  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+#ifdef LAUNCHCTL_ROOTHIDE
 #include <roothide.h>
+#endif
 
 #include <Availability.h>
 
@@ -252,11 +254,15 @@ launchctl_parse_load_unload(unsigned int domain, int count, char **list)
 			asprintf(&finalpath, "%s/%s", pathbuf, list[i]);
 		}
 		
-		void patch_plist(char* path);
+#ifdef LAUNCHCTL_ROOTHIDE
+		void patch_plist(char *path);
 		patch_plist(finalpath);
-		
+
 		xpc_array_set_string(ret, XPC_ARRAY_APPEND, jbroot(finalpath));
-		
+#else
+		xpc_array_set_string(ret, XPC_ARRAY_APPEND, finalpath);
+#endif
+
 		free(finalpath);
 	}
 
@@ -300,6 +306,9 @@ launchctl_xpc_from_plist(const char *path)
 	struct stat sb;
 	void *f;
 	int fd;
+
+	if (path == NULL)
+		return NULL;
 
 	if ((fd = open(path, O_RDONLY)) == -1)
 		return NULL;

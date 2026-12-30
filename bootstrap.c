@@ -25,6 +25,10 @@
  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+#ifdef LAUNCHCTL_ROOTHIDE
+#include <roothide.h>
+#endif
+
 #include <errno.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -64,12 +68,21 @@ bootstrap_cmd(xpc_object_t *msg, int argc, char **argv, char **envp, char **appl
 		if (__builtin_available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, bridgeOS 7.0, *)) {
 			if (xpc_dictionary_get_uint64(dict, "type") == 1 && xpc_user_sessions_enabled() != 0) {
 				xpc_array_apply(paths, ^bool(size_t index, xpc_object_t val) {
-				    xpc_object_t plist = launchctl_xpc_from_plist(xpc_string_get_string_ptr(val));
+				    const char *plist_path = xpc_string_get_string_ptr(val);
+#ifdef LAUNCHCTL_ROOTHIDE
+				    /* paths holds jbroot()-resolved physical paths for launchd; convert back
+				     * to a virtual path so vroot-redirected open() does not prepend jbroot twice. */
+				    plist_path = rootfs(plist_path);
+#endif
+				    xpc_object_t plist = launchctl_xpc_from_plist(plist_path);
 				    if (plist != NULL && xpc_get_type(plist) == XPC_TYPE_DICTIONARY) {
 					    if (xpc_dictionary_get_value(plist, "LimitLoadToSessionType") != 0) {
 						    xpc_release(plist);
 						    return true;
 					    }
+				    }
+				    if (plist != NULL) {
+					    xpc_release(plist);
 				    }
 				    xpc_dictionary_set_uint64(dict, "type", 2);
 				    xpc_dictionary_set_uint64(dict, "handle", xpc_user_sessions_get_foreground_uid(0));
@@ -131,12 +144,21 @@ bootout_cmd(xpc_object_t *msg, int argc, char **argv, char **envp, char **apple)
 		if (__builtin_available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, bridgeOS 7.0, *)) {
 			if (xpc_dictionary_get_uint64(dict, "type") == 1 && xpc_user_sessions_enabled() != 0) {
 				xpc_array_apply(paths, ^bool(size_t index, xpc_object_t val) {
-				    xpc_object_t plist = launchctl_xpc_from_plist(xpc_string_get_string_ptr(val));
+				    const char *plist_path = xpc_string_get_string_ptr(val);
+#ifdef LAUNCHCTL_ROOTHIDE
+				    /* paths holds jbroot()-resolved physical paths for launchd; convert back
+				     * to a virtual path so vroot-redirected open() does not prepend jbroot twice. */
+				    plist_path = rootfs(plist_path);
+#endif
+				    xpc_object_t plist = launchctl_xpc_from_plist(plist_path);
 				    if (plist != NULL && xpc_get_type(plist) == XPC_TYPE_DICTIONARY) {
 					    if (xpc_dictionary_get_value(plist, "LimitLoadToSessionType") != 0) {
 						    xpc_release(plist);
 						    return true;
 					    }
+				    }
+				    if (plist != NULL) {
+					    xpc_release(plist);
 				    }
 				    xpc_dictionary_set_uint64(dict, "type", 2);
 				    xpc_dictionary_set_uint64(dict, "handle", xpc_user_sessions_get_foreground_uid(0));

@@ -181,20 +181,20 @@ void patch_plist_file(const char* path)
 	}
 
 	xpc_object_t WatchPaths = xpc_dictionary_get_array(service, "WatchPaths");
-	for(int i = 0; i < xpc_array_get_count(WatchPaths); i++) {
+	for(size_t i = 0; i < xpc_array_get_count(WatchPaths); i++) {
 		const char* Path = xpc_array_get_string(WatchPaths, i);
 		assert(Path[0] == '/');
 		if(patched) Path = rootfs(Path);
-		printf("WatchPaths[%d] %s\n", i, Path);
+		printf("WatchPaths[%zu] %s\n", i, Path);
 		xpc_array_set_string(WatchPaths, i, jbroot(Path));
 	}
 
 	xpc_object_t QueueDirectories = xpc_dictionary_get_array(service, "QueueDirectories");
-	for(int i = 0; i < xpc_array_get_count(QueueDirectories); i++) {
+	for(size_t i = 0; i < xpc_array_get_count(QueueDirectories); i++) {
 		const char* Path = xpc_array_get_string(QueueDirectories, i);
 		assert(Path[0] == '/');
 		if(patched) Path = rootfs(Path);
-		printf("QueueDirectories[%d] %s\n", i, Path);
+		printf("QueueDirectories[%zu] %s\n", i, Path);
 		xpc_array_set_string(QueueDirectories, i, jbroot(Path));
 	}
 
@@ -209,12 +209,12 @@ void patch_plist_file(const char* path)
 				"TMPDIR",
 			};
 
-			for(int i=0; i<sizeof(StockPathEnvs)/sizeof(StockPathEnvs[0]); i++) {
+			for(size_t i=0; i<sizeof(StockPathEnvs)/sizeof(StockPathEnvs[0]); i++) {
 				if(strcmp(key, StockPathEnvs[i]) == 0) {
 					const char* path = xpc_string_get_string_ptr(value);
 					assert(path[0] == '/');
 					if(patched) path = rootfs(path);
-					printf("EnvironmentVariables[%d] %s\n", i, path);
+					printf("EnvironmentVariables[%zu] %s\n", i, path);
 					xpc_dictionary_set_string(EnvironmentVariables, key, jbroot(path));
 					break;
 				}
